@@ -20,7 +20,7 @@
       (add-to-list 'exec-path (locate-user-emacs-file "bin"))
     #+END_SRC
   - 解决一些命令行工具乱码问题
-    #+BEGIN_SRC emacs-lisp :tangle no
+    #+BEGIN_SRC emacs-lisp :tangle yes
       (modify-coding-system-alist 'process "[cC][mM][dD][pP][rR][oO][xX][yY]" '(utf-8 . gb18030-dos))
     #+END_SRC
   - 一些函数
@@ -347,7 +347,7 @@
          ;; <https://github.com/tumashu/cnfonts>
          (set-face-attribute
           'default nil
-          :font (font-spec :name "Cascadia Code"
+          :font (font-spec :name "Cascadia Code SemiLight"
                            :weight 'normal
                            :slant 'normal
                            :size 12.0))
@@ -355,7 +355,7 @@
            (set-fontset-font
             (frame-parameter nil 'font)
             charset
-            (font-spec :name "微软雅黑"
+            (font-spec :name "LXGW WenKai Mono"
                        :weight 'normal
                        :slant 'normal
                        :size 13.5)))
@@ -570,7 +570,7 @@
                               ("Makefile" "README.org" "README.md"))))
               (dolist (current-level pr-flags)
                 (dolist (f current-level)
-                  (when-let ((root (locate-dominating-file dir f)))
+                  (when-let* ((root (locate-dominating-file dir f)))
                     (throw 'ret (cons 'local root))))))))
 
         (cl-defmethod project-root ((project (head local)))
@@ -677,7 +677,8 @@
       (use-package corfu
         :defer t
         :init
-        (setq corfu-auto t ;; Enable auto completion
+        (setq corfu-auto nil ;; Enable auto completion
+              corfu-cycle t  ;; Enable cycling for `corfu-next/previous'
               corfu-separator ?_ ;; Set to orderless separator, if not using space
               ;; corfu-quit-at-boundary t ;; Automatically quit at word boundary
               corfu-quit-no-match t ;; Automatically quit if there is no match
@@ -686,9 +687,12 @@
               corfu-auto-delay 0.5
               corfu-auto-prefix 3)
 
-        :config
-        ;; Unbind TAB with corfu-complete，to avoid the conflict with yasnippet
-        (define-key corfu-map [(tab)] nil)
+        :bind
+        (:map corfu-map
+              ("TAB" . corfu-next)
+              ([tab] . corfu-next)
+              ("S-TAB" . corfu-previous)
+              ([backtab] . corfu-previous))
 
         :hook (prog-mode . corfu-mode))
     #+END_SRC
@@ -760,28 +764,35 @@
       (autoload #'color-rg-search-input "color-rg")
       (autoload #'color-rg-build-command "color-rg")
 
-      (with-eval-after-load 'color-rg
-        (defun my-color-rg-in-string-p (&optional state)
-          (nth 3 (syntax-ppss)))
-        (advice-add 'color-rg-in-string-p :override #'my-color-rg-in-string-p)
-
-        ;; (defun my-color-rg-build-command (oldfun &rest r)
-        ;;   (let ((command-line (apply oldfun r)))
-        ;;     (setq command-line (concat command-line " -Egbk"))
-        ;;     command-line))
-        ;; (advice-add 'color-rg-build-command :around #'my-color-rg-build-command)
-        )
-
-      ;; (modify-coding-system-alist 'process "rg" '(utf-8 . gb18030-dos))
-
       (defun my-color-rg-search-in-directory ()
         (interactive)
         (let ((directory (read-directory-name "In Directory:"))
               (keyword (color-rg-read-input)))
           (color-rg-search-input keyword (expand-file-name directory))))
+
+      (with-eval-after-load 'color-rg
+        (require 'psearch)
+        (defun my-color-rg-in-string-p (&optional state)
+          (nth 3 (syntax-ppss)))
+        (advice-add 'color-rg-in-string-p :override #'my-color-rg-in-string-p)
+
+        (defcustom color-rg-search-encoding "gbk"
+          "When `color-rg-search-encoding' is non-nil, color-rg will search files use -E option with the encoding"
+          :type 'string
+          :group 'color-rg)
+
+        ;; 给color-rg-build-command函数打一个补丁，使用其支持指定搜索的编码
+        (psearch-patch color-rg-build-command
+          (psearch-replace '`(unless no-node
+                               (list color-rg-search-ignore-rules))
+                           '`(list (unless no-node
+                                     color-rg-search-ignore-rules)
+                                   (when color-rg-search-encoding
+                                     (concat "-E" color-rg-search-encoding)))
+                           )))
     #+END_SRC
   - vertico
-    #+BEGIN_SRC emacs-lisp
+    #+BEGIN_SRC emacs-lisp :tangle yes
       (ensure-pkg-autoloads "vertico")
 
       (add-to-load-path "vertico/extensions")
@@ -870,7 +881,7 @@
 ** P01
    - 由于历史原因，项目默认使用gbk编码
      #+BEGIN_SRC emacs-lisp :tangle yes
-       (prefer-coding-system 'utf-8)
+       (prefer-coding-system 'chinese-gb18030-dos)
      #+END_SRC
    - 使用pike-mode来编辑项目脚本，因为pike-mode隶属于cc-mode包，因此这里使用cc-mode来设置
      #+BEGIN_SRC emacs-lisp :tangle no
@@ -924,6 +935,43 @@
                citre-auto-enable-citre-mode-modes '(pike-mode)))
      #+END_SRC
 * 临时实验配置
+  - embark
+    #+BEGIN_SRC emacs-lisp
+      (ensure-pkg-autoloads "embark")
+      (use-package embark
+        :defer t
+
+        :bind
+        (("C-." . embark-act)         ;; pick some comfortable binding
+         ("C-;" . embark-dwim)        ;; good alternative: M-.
+         ("C-h B" . embark-bindings)) ;; alternative for `describe-bindings'
+
+        :init
+
+        ;; Optionally replace the key help with a completing-read interface
+        (setq prefix-help-command #'embark-prefix-help-command)
+
+        ;; Show the Embark target at point via Eldoc. You may adjust the
+        ;; Eldoc strategy, if you want to see the documentation from
+        ;; multiple providers. Beware that using this can be a little
+        ;; jarring since the message shown in the minibuffer can be more
+        ;; than one line, causing the modeline to move up and down:
+
+        ;; (add-hook 'eldoc-documentation-functions #'embark-eldoc-first-target)
+        ;; (setq eldoc-documentation-strategy #'eldoc-documentation-compose-eagerly)
+
+        ;; Add Embark to the mouse context menu. Also enable `context-menu-mode'.
+        ;; (context-menu-mode 1)
+        ;; (add-hook 'context-menu-functions #'embark-context-menu 100)
+
+        :config
+
+        ;; Hide the mode line of the Embark live/completions buffers
+        (add-to-list 'display-buffer-alist
+                     '("\\`\\*Embark Collect \\(Live\\|Completions\\)\\*"
+                       nil
+                       (window-parameters (mode-line-format . none)))))
+    #+END_SRC
 * 快捷键设置
   - 取消一些我不用的快捷键
     1. 禁用以下快捷键，防止误按导致emacs被关闭、隐藏
@@ -974,6 +1022,43 @@
                  ("fr" "Recent" consult-recent-file :transient nil)]])
 
       (global-set-key (kbd "M-i") 'my-transient-root)
+    #+END_SRC
+  - smart-tab
+    #+BEGIN_SRC emacs-lisp :tangle yes
+      (defun smarter-yas-expand-indent-or-complete ()
+        "Try to `yas-expand' and `yas-next-field' at current cursor position.
+      If failed, try indent command, then try `completion-at-point'"
+        (interactive)
+        (cond
+         ((and (featurep 'yasnippet) yas-minor-mode (yas-active-snippets))
+          (yas-next-field))
+         (t
+          (let ((old-point (point))
+                (old-tick (buffer-chars-modified-tick)))
+            (and (featurep 'yasnippet) (yas-expand))
+            (when (and (eq old-point (point))
+                       (eq old-tick (buffer-chars-modified-tick)))
+              (if (derived-mode-p 'c-mode 'c++-mode)
+                  (call-interactively 'c-indent-line-or-region)
+                (unless (derived-mode-p 'haskell-mode)
+                  (indent-for-tab-command)))
+              (when (and (eq old-point (point))
+                         (eq old-tick (buffer-chars-modified-tick))
+                         (not (region-active-p)))
+                (if (check-expansion)
+                    (completion-at-point))))))))
+
+      (defun check-expansion ()
+        (save-excursion
+          (if (looking-at "\\_>") t
+            (backward-char 1)
+            (if (looking-at "\\.") t
+              (backward-char 1)
+              (if (or (looking-at "->")
+                      (looking-at "::"))
+                  t nil)))))
+
+      (define-key prog-mode-map (kbd "<tab>") 'smarter-yas-expand-indent-or-complete)
     #+END_SRC
 * 最后执行
   - 设置GC

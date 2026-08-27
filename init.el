@@ -1,3 +1,5 @@
+;;; init.el -*- lexical-binding: t; -*-
+
 (let ((org (locate-user-emacs-file "start.org"))
       (el  (locate-user-emacs-file "start.el")))
   (when (file-newer-than-file-p org el)
