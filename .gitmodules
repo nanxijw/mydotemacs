@@ -34,18 +34,9 @@
 [submodule "lisp/yasnippet"]
 	path = lisp/yasnippet
 	url = https://github.com/joaotavora/yasnippet.git
-[submodule "lisp/projectile"]
-	path = lisp/projectile
-	url = https://github.com/bbatsov/projectile.git
 [submodule "lisp/markdown-mode"]
 	path = lisp/markdown-mode
 	url = https://github.com/jrblevin/markdown-mode.git
-[submodule "lisp/dirvish"]
-	path = lisp/dirvish
-	url = https://github.com/alexluigit/dirvish.git
-[submodule "lisp/fingertip"]
-	path = lisp/fingertip
-	url = https://github.com/manateelazycat/fingertip.git
 [submodule "lisp/embark"]
 	path = lisp/embark
 	url = https://github.com/oantolin/embark.git
