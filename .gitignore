@@ -17,3 +17,5 @@ projects
 transient/
 org-persist/
 tree-sitter/
+/lisp-unload
+*.elc

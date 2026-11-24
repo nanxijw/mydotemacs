@@ -37,9 +37,6 @@
 [submodule "lisp/markdown-mode"]
 	path = lisp/markdown-mode
 	url = https://github.com/jrblevin/markdown-mode.git
-[submodule "lisp/embark"]
-	path = lisp/embark
-	url = https://github.com/oantolin/embark.git
 [submodule "lisp/psearch.el"]
 	path = lisp/psearch.el
 	url = https://github.com/twlz0ne/psearch.el.git
