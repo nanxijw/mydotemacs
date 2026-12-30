@@ -4,6 +4,7 @@
       (el  (locate-user-emacs-file "start.el")))
   (when (file-newer-than-file-p org el)
     (require 'org)
+    (setq create-lockfiles nil)
     (org-babel-tangle-file org)))
 
 ;; Load path

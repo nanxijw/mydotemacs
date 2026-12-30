@@ -24,7 +24,7 @@
       (modify-coding-system-alist 'process "[cC][mM][dD][pP][rR][oO][xX][yY]" '(utf-8 . gb18030-dos))
     #+END_SRC
   - 一些函数
-    #+BEGIN_SRC emacs-lisp :tangle yes
+    #+BEGIN_SRC emacs-lisp :tangle no
       (defun my-sub-load-path (dir)
         (expand-file-name (file-name-concat "lisp" dir) user-emacs-directory))
 
@@ -143,27 +143,23 @@
     #+END_SRC
 * 包管理器
   - 设置使用国内镜像
-    #+BEGIN_SRC emacs-lisp :tangle no
+    #+BEGIN_SRC emacs-lisp :tangle yes
       ;; MelpaPackages
       ;; Select the folder to store packages
       ;; Comment / Uncomment to use desired sites
       (setq package-user-dir (expand-file-name "elpa" user-emacs-directory)
             package-archives
-            '(
-              ;; ("gnu"   . "https://elpa.gnu.org/packages/")
-              ;; ("melpa" . "https://melpa.org/packages/")
-              ;; ("cselpa" . "https://elpa.thecybershadow.net/packages/")
-              ("gnu-tuna"   . "http://mirrors.tuna.tsinghua.edu.cn/elpa/gnu/")
-              ("melpa-tuna" . "http://mirrors.tuna.tsinghua.edu.cn/elpa/melpa/")
-              ;; ("melpa-cn" . "http://mirrors.cloud.tencent.com/elpa/melpa/")
-              ;; ("gnu-cn"   . "http://mirrors.cloud.tencent.com/elpa/gnu/")
-              ))
-      ;; -MelpaPackages
+            '(("gnu"    . "http://mirrors.tuna.tsinghua.edu.cn/elpa/gnu/")
+              ("nongnu" . "http://mirrors.tuna.tsinghua.edu.cn/elpa/nongnu/")
+              ("melpa"  . "http://mirrors.tuna.tsinghua.edu.cn/elpa/melpa/")))
 
       ;; ConfigurePackageManager
       (unless (bound-and-true-p package--initialized)
         (setq package-enable-at-startup nil)          ; To prevent initializing twice
         (package-initialize))
+
+      ;; 使用use-package时自动安装对应包
+      (setq use-package-always-ensure t)
     #+END_SRC
   - 把lisp目录下的子目录自动加入load-path
     #+BEGIN_SRC emacs-lisp
@@ -185,39 +181,9 @@
       (scroll-bar-mode -1)
     #+END_SRC
   - 主题设置
-    目前在用主题 [[https://github.com/srcery-colors/srcery-emacs][srcery]]
+    目前在用主题
     #+BEGIN_SRC emacs-lisp :tangle yes
       (load-theme 'modus-vivendi)
-    #+END_SRC
-    其他一些不错的主题
-    #+BEGIN_SRC emacs-lisp :tangle no
-      (ensure-pkg 'srcery-theme)
-      (load-theme 'srcery)
-
-      (ensure-pkg 'ef-themes)
-      (load-theme 'ef-night)
-
-      (ensure-pkg 'color-theme-sanityinc-tomorrow)
-      (load-theme 'sanityinc-tomorrow-night)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-one)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-dark+)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-zenburn)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-gruvbox)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-tomorrow-night)
-
-      (load-theme 'modus-vivendi)
-      (load-theme 'modus-operandi)
-      (load-theme 'tango-dark)
     #+END_SRC
   - 开启自动换行，程序标题栏显示当前标记的文件名
     #+BEGIN_SRC emacs-lisp
@@ -238,8 +204,8 @@
       这里注册 autoload 使得其他插件能安全判断 diminish 是否可用
       （见 ~(fboundp 'diminish)~ 的用法）
       #+BEGIN_SRC emacs-lisp
-        (ensure-pkg-autoloads "diminish" "diminish.el")
-        (autoload #'diminish "diminish")
+	(use-package diminish
+	  :ensure t)
       #+END_SRC
   - 高亮当前行
     #+BEGIN_SRC emacs-lisp
@@ -462,6 +428,7 @@
   - 使用F3查找光标当前所在位置的symbol
     #+BEGIN_SRC emacs-lisp
       (use-package symbol-overlay
+        :ensure t
         :defer t
         :bind (([C-f3] . symbol-overlay-put)
                ([f3] . symbol-overlay-jump-next)
@@ -633,26 +600,20 @@
     YASnippet, a programming template system for Emacs. It loads YASnippet Snippets, a collection of yasnippet snippets for many languages.
     #+BEGIN_SRC emacs-lisp
       ;; Created 里面用到了calendar-month-name
-      (autoload #'calendar-month-name "calendar")
+      (use-package calendar
+        :defer t
+        :autoload calendar-month-name)
 
-      (autoload #'yas-minor-mode "yasnippet")
-      (autoload #'yas-reload-all "yasnippet")
-
-      (setq yas-snippet-dirs
-            (list (expand-file-name (locate-user-emacs-file "etc/snippets"))))
-
-      (add-hook 'org-mode-hook #'yas-minor-mode)
-      (add-hook 'pike-mode-hook #'yas-minor-mode)
-
-      (with-eval-after-load 'yasnippet
+      (use-package yasnippet
+        :init
+        (setq yas-snippet-dirs
+              (list (expand-file-name (locate-user-emacs-file "etc/snippets"))))
+        :hook ((org-mode pike-mode) . yas-minor-mode)
+        :config
         (yas-reload-all)
         ;; diminish 插件被屏蔽时跳过，不影响 yasnippet 正常加载
         (when (fboundp 'diminish)
           (diminish 'yas-minor-mode " YAS")))
-
-      ;; (:with-mode yas-minor-mode
-      ;;   (:unbind "TAB" [(tab)])
-      ;;   (:hook-into prog-mode))
     #+END_SRC
   - corfu
     #+BEGIN_SRC emacs-lisp :tangle yes
@@ -743,60 +704,68 @@
 * 搜索功能
   - 使用color-rg搜索
     #+BEGIN_SRC emacs-lisp :tangle yes
-      (setq color-rg-max-column 1000
-            color-rg-search-ignore-rules "")
+      (use-package psearch
+        :defer t
+        :vc "https://github.com/twlz0ne/psearch.el.git"
+        :autoload (psearch-patch psearch-replace))
 
-      (autoload #'color-rg-search-project "color-rg")
-      (autoload #'color-rg-read-input "color-rg")
-      (autoload #'color-rg-search-input "color-rg")
-      (autoload #'color-rg-build-command "color-rg")
+      (use-package color-rg
+        :vc "https://github.com/manateelazycat/color-rg.git"
+        :commands (color-rg-search-project color-rg-read-input color-rg-search-input color-rg-build-command)
+        :init
+        (setq color-rg-max-column 1000
+              color-rg-search-ignore-rules "")
+        :config
+        (defun my-color-rg-in-string-p (&optional state)
+          (nth 3 (syntax-ppss)))
+        (advice-add 'color-rg-in-string-p :override #'my-color-rg-in-string-p)
+
+        (defcustom color-rg-search-encoding "gbk"
+          "When `color-rg-search-encoding' is non-nil, color-rg will search files use -E option with the encoding"
+          :type 'string
+          :group 'color-rg)
+
+        ;; 给color-rg-build-command函数打一个补丁，使用其支持指定搜索的编码
+        (psearch-patch color-rg-build-command
+          (psearch-replace '`(unless no-node
+                               (list color-rg-search-ignore-rules))
+                           '`(list (unless no-node
+                                     color-rg-search-ignore-rules)
+                                   (when color-rg-search-encoding
+                                     (concat "-E" color-rg-search-encoding)))
+                           )))
 
       (defun my-color-rg-search-in-directory ()
         (interactive)
         (let ((directory (read-directory-name "In Directory:"))
               (keyword (color-rg-read-input)))
           (color-rg-search-input keyword (expand-file-name directory))))
-
-      (with-eval-after-load 'color-rg
-        ;; psearch 被屏蔽或不存在时跳过编码补丁，不影响 color-rg 本身的使用
-        (when (locate-library "psearch")
-          (require 'psearch)
-          (defun my-color-rg-in-string-p (&optional state)
-            (nth 3 (syntax-ppss)))
-          (advice-add 'color-rg-in-string-p :override #'my-color-rg-in-string-p)
-
-          (defcustom color-rg-search-encoding "gbk"
-            "When `color-rg-search-encoding' is non-nil, color-rg will search files use -E option with the encoding"
-            :type 'string
-            :group 'color-rg)
-
-          ;; 给color-rg-build-command函数打一个补丁，使用其支持指定搜索的编码
-          (psearch-patch color-rg-build-command
-            (psearch-replace '`(unless no-node
-                                 (list color-rg-search-ignore-rules))
-                             '`(list (unless no-node
-                                       color-rg-search-ignore-rules)
-                                     (when color-rg-search-encoding
-                                       (concat "-E" color-rg-search-encoding)))
-                             ))))
     #+END_SRC
   - vertico
     #+BEGIN_SRC emacs-lisp :tangle yes
-      (ensure-pkg-autoloads "vertico")
-
-      (add-to-load-path "vertico/extensions")
-      (ensure-pkg-autoloads "vertico-extensions" "vertico/extensions")
-
-      (with-eval-after-load 'vertico
+      (use-package vertico
+        :defer t
+        :commands (vertico-mode)
+        :config
         (setq vertico-sort-function #'vertico-sort-alpha)
-        (define-key vertico-map (kbd "C-l") #'vertico-directory-delete-word))
+        :hook after-init
+        :bind (:map vertico-map
+                    ("C-l" . vertico-directory-delete-word)))
 
-      (vertico-mode +1)
+      ;; (add-to-load-path "vertico/extensions")
+
+      ;; (use-package vertico-sort
+      ;;   :after vertico
+      ;;   :config
+      ;;   (setq vertico-sort-function #'vertico-sort-alpha))
+
+      ;; (use-package vertico-directory
+      ;;   :after vertico
+      ;;   :bind (:map vertico-map
+      ;;               ("C-l" . vertico-directory-delete-word)))
     #+END_SRC
   - consult
     #+BEGIN_SRC emacs-lisp
-      (ensure-pkg-autoloads "consult")
-
       (use-package consult
         :defer t
         :init
@@ -856,6 +825,7 @@
     使用 ~:after fussy~ 声明依赖，屏蔽 fussy 时此配置自动失效，不会报错
     #+BEGIN_SRC emacs-lisp
       (use-package flx-rs
+        :vc "https://github.com/jcs-elpa/flx-rs.git"
         :after fussy
         :config
         (setq fussy-score-fn 'fussy-flx-rs-score)
@@ -903,8 +873,6 @@
      #+END_SRC
    - citre
      #+BEGIN_SRC emacs-lisp :tangle no
-       (ensure-pkg-autoloads "citre")
-
        (use-package citre
          :defer t
          :diminish " CT"
