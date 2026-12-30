@@ -20,11 +20,11 @@
       (add-to-list 'exec-path (locate-user-emacs-file "bin"))
     #+END_SRC
   - 解决一些命令行工具乱码问题
-    #+BEGIN_SRC emacs-lisp :tangle no
+    #+BEGIN_SRC emacs-lisp :tangle yes
       (modify-coding-system-alist 'process "[cC][mM][dD][pP][rR][oO][xX][yY]" '(utf-8 . gb18030-dos))
     #+END_SRC
   - 一些函数
-    #+BEGIN_SRC emacs-lisp :tangle yes
+    #+BEGIN_SRC emacs-lisp :tangle no
       (defun my-sub-load-path (dir)
         (expand-file-name (file-name-concat "lisp" dir) user-emacs-directory))
 
@@ -143,27 +143,23 @@
     #+END_SRC
 * 包管理器
   - 设置使用国内镜像
-    #+BEGIN_SRC emacs-lisp :tangle no
+    #+BEGIN_SRC emacs-lisp :tangle yes
       ;; MelpaPackages
       ;; Select the folder to store packages
       ;; Comment / Uncomment to use desired sites
       (setq package-user-dir (expand-file-name "elpa" user-emacs-directory)
             package-archives
-            '(
-              ;; ("gnu"   . "https://elpa.gnu.org/packages/")
-              ;; ("melpa" . "https://melpa.org/packages/")
-              ;; ("cselpa" . "https://elpa.thecybershadow.net/packages/")
-              ("gnu-tuna"   . "http://mirrors.tuna.tsinghua.edu.cn/elpa/gnu/")
-              ("melpa-tuna" . "http://mirrors.tuna.tsinghua.edu.cn/elpa/melpa/")
-              ;; ("melpa-cn" . "http://mirrors.cloud.tencent.com/elpa/melpa/")
-              ;; ("gnu-cn"   . "http://mirrors.cloud.tencent.com/elpa/gnu/")
-              ))
-      ;; -MelpaPackages
+            '(("gnu"    . "http://mirrors.tuna.tsinghua.edu.cn/elpa/gnu/")
+              ("nongnu" . "http://mirrors.tuna.tsinghua.edu.cn/elpa/nongnu/")
+              ("melpa"  . "http://mirrors.tuna.tsinghua.edu.cn/elpa/melpa/")))
 
       ;; ConfigurePackageManager
       (unless (bound-and-true-p package--initialized)
         (setq package-enable-at-startup nil)          ; To prevent initializing twice
         (package-initialize))
+
+      ;; 使用use-package时自动安装对应包
+      (setq use-package-always-ensure t)
     #+END_SRC
   - 把lisp目录下的子目录自动加入load-path
     #+BEGIN_SRC emacs-lisp
@@ -185,39 +181,9 @@
       (scroll-bar-mode -1)
     #+END_SRC
   - 主题设置
-    目前在用主题 [[https://github.com/srcery-colors/srcery-emacs][srcery]]
+    目前在用主题
     #+BEGIN_SRC emacs-lisp :tangle yes
       (load-theme 'modus-vivendi)
-    #+END_SRC
-    其他一些不错的主题
-    #+BEGIN_SRC emacs-lisp :tangle no
-      (ensure-pkg 'srcery-theme)
-      (load-theme 'srcery)
-
-      (ensure-pkg 'ef-themes)
-      (load-theme 'ef-night)
-
-      (ensure-pkg 'color-theme-sanityinc-tomorrow)
-      (load-theme 'sanityinc-tomorrow-night)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-one)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-dark+)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-zenburn)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-gruvbox)
-
-      (ensure-pkg 'doom-themes)
-      (load-theme 'doom-tomorrow-night)
-
-      (load-theme 'modus-vivendi)
-      (load-theme 'modus-operandi)
-      (load-theme 'tango-dark)
     #+END_SRC
   - 开启自动换行，程序标题栏显示当前标记的文件名
     #+BEGIN_SRC emacs-lisp
@@ -234,8 +200,12 @@
         (size-indication-mode +1)
       #+END_SRC
     + diminish
+      其他插件（如 yasnippet、dabbrev）使用 diminish 精简 modeline，
+      这里注册 autoload 使得其他插件能安全判断 diminish 是否可用
+      （见 ~(fboundp 'diminish)~ 的用法）
       #+BEGIN_SRC emacs-lisp
-        (ensure-pkg-autoloads "diminish" "diminish.el")
+	(use-package diminish
+	  :ensure t)
       #+END_SRC
   - 高亮当前行
     #+BEGIN_SRC emacs-lisp
@@ -347,7 +317,7 @@
          ;; <https://github.com/tumashu/cnfonts>
          (set-face-attribute
           'default nil
-          :font (font-spec :name "Cascadia Code"
+          :font (font-spec :name "Cascadia Code SemiLight"
                            :weight 'normal
                            :slant 'normal
                            :size 12.0))
@@ -355,7 +325,7 @@
            (set-fontset-font
             (frame-parameter nil 'font)
             charset
-            (font-spec :name "微软雅黑"
+            (font-spec :name "LXGW WenKai Mono"
                        :weight 'normal
                        :slant 'normal
                        :size 13.5)))
@@ -458,6 +428,7 @@
   - 使用F3查找光标当前所在位置的symbol
     #+BEGIN_SRC emacs-lisp
       (use-package symbol-overlay
+        :ensure t
         :defer t
         :bind (([C-f3] . symbol-overlay-put)
                ([f3] . symbol-overlay-jump-next)
@@ -475,16 +446,6 @@
     | s | symbol-overlay-isearch-literally  | 切换为isearch并搜索当前symbol |
     | q | symbol-overlay-query-replace      | 查找替换当前symbol            |
     | r | symbol-overlay-rename             | 对symbol直接重命名            |
-  - 在window间移动
-    #+BEGIN_SRC emacs-lisp :tangle no
-      (when (eq 'windows-nt system-type)
-        (setq w32-lwindow-modifier 'super) ;; 设置win键为super键
-        (setq w32-rwindow-modifier 'super) ;; 设置win键为super键
-        (global-set-key (kbd "M-s-<left>") 'windmove-left)
-        (global-set-key (kbd "M-s-<right>") 'windmove-right)
-        (global-set-key (kbd "M-s-<up>") 'windmove-up)
-        (global-set-key (kbd "M-s-<down>") 'windmove-down))
-    #+END_SRC
   - 记录上次关闭前，光标在文件中的位置
     #+BEGIN_SRC emacs-lisp :tangle no
       (setq save-place-file (locate-user-emacs-file "tmp/places"))
@@ -547,7 +508,7 @@
        :END:
 * org-mode
   - 开启org-babel的sql功能
-    #+BEGIN_SRC emacs-lisp
+    #+BEGIN_SRC emacs-lisp :tanble no
       (autoload #'org-babel-execute:sql "ob-sql")
       (setq org-confirm-babel-evaluate nil)
       (with-eval-after-load 'org
@@ -570,7 +531,7 @@
                               ("Makefile" "README.org" "README.md"))))
               (dolist (current-level pr-flags)
                 (dolist (f current-level)
-                  (when-let ((root (locate-dominating-file dir f)))
+                  (when-let* ((root (locate-dominating-file dir f)))
                     (throw 'ret (cons 'local root))))))))
 
         (cl-defmethod project-root ((project (head local)))
@@ -634,50 +595,33 @@
                       (project-remember-project pr)
                       (message "add project %s..." pr))))))))
       #+END_SRC
-  - Projectile
-    #+BEGIN_SRC emacs-lisp :tangle no
-      (use-package projectile
-        :demand t
-        :commands (projectile-project-root)
-        :diminish " P"
-        :init
-        (setq projectile-indexing-method 'alien
-              projectile-svn-command "fd . -0 --type f --color=never"
-              projectile-enable-caching nil
-              projectile-project-enable-cmd-caching nil))
-
-      (projectile-mode +1)
-    #+END_SRC
 * 自动补全
   - YASnippet
     YASnippet, a programming template system for Emacs. It loads YASnippet Snippets, a collection of yasnippet snippets for many languages.
     #+BEGIN_SRC emacs-lisp
       ;; Created 里面用到了calendar-month-name
-      (autoload #'calendar-month-name "calendar")
+      (use-package calendar
+        :defer t
+        :autoload calendar-month-name)
 
-      (autoload #'yas-minor-mode "yasnippet")
-      (autoload #'yas-reload-all "yasnippet")
-
-      (setq yas-snippet-dirs
-            (list (expand-file-name (locate-user-emacs-file "etc/snippets"))))
-
-      (add-hook 'org-mode-hook #'yas-minor-mode)
-      (add-hook 'pike-mode-hook #'yas-minor-mode)
-
-      (with-eval-after-load 'yasnippet
+      (use-package yasnippet
+        :init
+        (setq yas-snippet-dirs
+              (list (expand-file-name (locate-user-emacs-file "etc/snippets"))))
+        :hook ((org-mode pike-mode) . yas-minor-mode)
+        :config
         (yas-reload-all)
-        (diminish 'yas-minor-mode " YAS"))
-
-      ;; (:with-mode yas-minor-mode
-      ;;   (:unbind "TAB" [(tab)])
-      ;;   (:hook-into prog-mode))
+        ;; diminish 插件被屏蔽时跳过，不影响 yasnippet 正常加载
+        (when (fboundp 'diminish)
+          (diminish 'yas-minor-mode " YAS")))
     #+END_SRC
   - corfu
     #+BEGIN_SRC emacs-lisp :tangle yes
       (use-package corfu
         :defer t
         :init
-        (setq corfu-auto t ;; Enable auto completion
+        (setq corfu-auto nil ;; Enable auto completion
+              corfu-cycle t  ;; Enable cycling for `corfu-next/previous'
               corfu-separator ?_ ;; Set to orderless separator, if not using space
               ;; corfu-quit-at-boundary t ;; Automatically quit at word boundary
               corfu-quit-no-match t ;; Automatically quit if there is no match
@@ -686,17 +630,24 @@
               corfu-auto-delay 0.5
               corfu-auto-prefix 3)
 
-        :config
-        ;; Unbind TAB with corfu-complete，to avoid the conflict with yasnippet
-        (define-key corfu-map [(tab)] nil)
+        :bind
+        (:map corfu-map
+              ("TAB" . corfu-next)
+              ([tab] . corfu-next)
+              ("S-TAB" . corfu-previous)
+              ([backtab] . corfu-previous))
 
         :hook (prog-mode . corfu-mode))
     #+END_SRC
   - abbrev
     #+BEGIN_SRC emacs-lisp
       (use-package dabbrev
-        :defer t
-        :diminish " Abb")
+        :defer t)
+
+      ;; diminish 插件被屏蔽时跳过，不影响 dabbrev 正常加载
+      (with-eval-after-load 'dabbrev
+        (when (fboundp 'diminish)
+          (diminish 'dabbrev-mode " Abb")))
     #+END_SRC
 * 文件备份
   - emacs内置的文件备份
@@ -710,6 +661,7 @@
        #+BEGIN_SRC emacs-lisp
          (setq recentf-max-saved-items 100
                recentf-save-file (locate-user-emacs-file "tmp/recentf"))
+         (recentf-mode +1)
        #+END_SRC
     3. 备份文件版本
        #+BEGIN_SRC emacs-lisp :tangle yes
@@ -752,27 +704,36 @@
 * 搜索功能
   - 使用color-rg搜索
     #+BEGIN_SRC emacs-lisp :tangle yes
-      (setq color-rg-max-column 1000
-            color-rg-search-ignore-rules "")
+      (use-package psearch
+        :vc "https://github.com/twlz0ne/psearch.el.git")
 
-      (autoload #'color-rg-search-project "color-rg")
-      (autoload #'color-rg-read-input "color-rg")
-      (autoload #'color-rg-search-input "color-rg")
-      (autoload #'color-rg-build-command "color-rg")
+      (use-package color-rg
+        :vc "https://github.com/manateelazycat/color-rg.git"
+        :commands (color-rg-search-project color-rg-read-input color-rg-search-input color-rg-build-command)
+        :init
+        (setq color-rg-max-column 1000
+              color-rg-search-ignore-rules "")
+        :config
+        (when (locate-library "psearch")
+          (require 'psearch)
+          (defun my-color-rg-in-string-p (&optional state)
+            (nth 3 (syntax-ppss)))
+          (advice-add 'color-rg-in-string-p :override #'my-color-rg-in-string-p)
 
-      (with-eval-after-load 'color-rg
-        (defun my-color-rg-in-string-p (&optional state)
-          (nth 3 (syntax-ppss)))
-        (advice-add 'color-rg-in-string-p :override #'my-color-rg-in-string-p)
+          (defcustom color-rg-search-encoding "gbk"
+            "When `color-rg-search-encoding' is non-nil, color-rg will search files use -E option with the encoding"
+            :type 'string
+            :group 'color-rg)
 
-        ;; (defun my-color-rg-build-command (oldfun &rest r)
-        ;;   (let ((command-line (apply oldfun r)))
-        ;;     (setq command-line (concat command-line " -Egbk"))
-        ;;     command-line))
-        ;; (advice-add 'color-rg-build-command :around #'my-color-rg-build-command)
-        )
-
-      ;; (modify-coding-system-alist 'process "rg" '(utf-8 . gb18030-dos))
+          ;; 给color-rg-build-command函数打一个补丁，使用其支持指定搜索的编码
+          (psearch-patch color-rg-build-command
+                         (psearch-replace '`(unless no-node
+                                              (list color-rg-search-ignore-rules))
+                                          '`(list (unless no-node
+                                                    color-rg-search-ignore-rules)
+                                                  (when color-rg-search-encoding
+                                                    (concat "-E" color-rg-search-encoding)))
+                                          ))))
 
       (defun my-color-rg-search-in-directory ()
         (interactive)
@@ -781,22 +742,30 @@
           (color-rg-search-input keyword (expand-file-name directory))))
     #+END_SRC
   - vertico
-    #+BEGIN_SRC emacs-lisp
-      (ensure-pkg-autoloads "vertico")
-
-      (add-to-load-path "vertico/extensions")
-      (ensure-pkg-autoloads "vertico-extensions" "vertico/extensions")
-
-      (with-eval-after-load 'vertico
+    #+BEGIN_SRC emacs-lisp :tangle yes
+      (use-package vertico
+        :defer t
+        :commands (vertico-mode)
+        :config
         (setq vertico-sort-function #'vertico-sort-alpha)
-        (define-key vertico-map (kbd "C-l") #'vertico-directory-delete-word))
+        :hook after-init
+        :bind (:map vertico-map
+                    ("C-l" . vertico-directory-delete-word)))
 
-      (vertico-mode +1)
+      ;; (add-to-load-path "vertico/extensions")
+
+      ;; (use-package vertico-sort
+      ;;   :after vertico
+      ;;   :config
+      ;;   (setq vertico-sort-function #'vertico-sort-alpha))
+
+      ;; (use-package vertico-directory
+      ;;   :after vertico
+      ;;   :bind (:map vertico-map
+      ;;               ("C-l" . vertico-directory-delete-word)))
     #+END_SRC
   - consult
     #+BEGIN_SRC emacs-lisp
-      (ensure-pkg-autoloads "consult")
-
       (use-package consult
         :defer t
         :init
@@ -811,7 +780,6 @@
                ([remap switch-to-buffer] . consult-buffer))
 
         :config
-        (recentf-mode +1)
         (defvar consult--fd-command nil)
         (defun consult--fd-builder (input)
           (unless consult--fd-command
@@ -852,8 +820,12 @@
          ;; flx.
          completion-category-defaults nil
          completion-category-overrides nil))
-
+    #+END_SRC
+  - flx-rs（依赖fussy，fuzzy匹配评分后端）
+    使用 ~:after fussy~ 声明依赖，屏蔽 fussy 时此配置自动失效，不会报错
+    #+BEGIN_SRC emacs-lisp
       (use-package flx-rs
+        :vc "https://github.com/jcs-elpa/flx-rs.git"
         :after fussy
         :config
         (setq fussy-score-fn 'fussy-flx-rs-score)
@@ -870,7 +842,7 @@
 ** P01
    - 由于历史原因，项目默认使用gbk编码
      #+BEGIN_SRC emacs-lisp :tangle yes
-       (prefer-coding-system 'utf-8)
+       (prefer-coding-system 'chinese-gb18030-dos)
      #+END_SRC
    - 使用pike-mode来编辑项目脚本，因为pike-mode隶属于cc-mode包，因此这里使用cc-mode来设置
      #+BEGIN_SRC emacs-lisp :tangle no
@@ -901,8 +873,6 @@
      #+END_SRC
    - citre
      #+BEGIN_SRC emacs-lisp :tangle no
-       (ensure-pkg-autoloads "citre")
-
        (use-package citre
          :defer t
          :diminish " CT"
@@ -941,6 +911,9 @@
       (global-set-key [C-tab] 'other-window)
     #+END_SRC
   - transient
+    菜单中的部分条目依赖其他插件：color-rg（项目搜索）和 consult（跳转、搜索等）。
+    ~transient-define-prefix~ 只存储命令符号、不做求值，因此屏蔽这些插件不影响 Emacs 启动，
+    只是运行对应菜单项时该插件不可用。
     #+BEGIN_SRC emacs-lisp :tangle yes
       (require 'transient)
       (transient-define-prefix my-transient-root ()
@@ -974,6 +947,43 @@
                  ("fr" "Recent" consult-recent-file :transient nil)]])
 
       (global-set-key (kbd "M-i") 'my-transient-root)
+    #+END_SRC
+  - smart-tab
+    #+BEGIN_SRC emacs-lisp :tangle yes
+      (defun smarter-yas-expand-indent-or-complete ()
+        "Try to `yas-expand' and `yas-next-field' at current cursor position.
+      If failed, try indent command, then try `completion-at-point'"
+        (interactive)
+        (cond
+         ((and (featurep 'yasnippet) yas-minor-mode (yas-active-snippets))
+          (yas-next-field))
+         (t
+          (let ((old-point (point))
+                (old-tick (buffer-chars-modified-tick)))
+            (and (featurep 'yasnippet) (yas-expand))
+            (when (and (eq old-point (point))
+                       (eq old-tick (buffer-chars-modified-tick)))
+              (if (derived-mode-p 'c-mode 'c++-mode)
+                  (call-interactively 'c-indent-line-or-region)
+                (unless (derived-mode-p 'haskell-mode)
+                  (indent-for-tab-command)))
+              (when (and (eq old-point (point))
+                         (eq old-tick (buffer-chars-modified-tick))
+                         (not (region-active-p)))
+                (if (check-expansion)
+                    (completion-at-point))))))))
+
+      (defun check-expansion ()
+        (save-excursion
+          (if (looking-at "\\_>") t
+            (backward-char 1)
+            (if (looking-at "\\.") t
+              (backward-char 1)
+              (if (or (looking-at "->")
+                      (looking-at "::"))
+                  t nil)))))
+
+      (define-key prog-mode-map (kbd "<tab>") 'smarter-yas-expand-indent-or-complete)
     #+END_SRC
 * 最后执行
   - 设置GC
