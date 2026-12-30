@@ -1,3 +1,0 @@
-[submodule "lisp/markmacro"]
-	path = lisp/markmacro
-	url = https://github.com/manateelazycat/markmacro.git
